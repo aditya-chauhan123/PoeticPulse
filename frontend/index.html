@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poetic Pulse | AI Poetry Slam Coach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,600;12..96,800&family=Cormorant+Garamond:ital,wght@0,600;1,700&family=Noto+Sans+Devanagari:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --ink: #0a0a0f;
+            --parchment: #f5f0e8;
+            --gold: #c9a84c;
+            --gold-light: #e8c96d;
+            --crimson: #8b1a1a;
+            --deep-purple: #2d1b4e;
+            --stage-glow: rgba(201, 168, 76, 0.12);
+            --text-primary: #f0ead6;
+            --text-muted: #6b5f4a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--ink);
+            color: var(--text-primary);
+            font-family: 'Bricolage Grotesque', sans-serif;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201, 168, 76, 0.07) 0%, transparent 60%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c' fill-opacity='0.015'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            transition: all 0.6s ease;
+            overflow-x: hidden;
+        }
+
+        body.stage-mode {
+            background-color: #000 !important;
+            background-image: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(201, 168, 76, 0.15) 0%, transparent 60%) !important;
+        }
+
+        .serif { font-family: 'Cormorant Garamond', serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .devanagari { font-family: 'Noto Sans Devanagari', sans-serif; }
+
+        /* ─── Cards ─── */
+        .card {
+            background: rgba(15, 12, 8, 0.85);
+            border: 1px solid rgba(201, 168, 76, 0.12);
+            backdrop-filter: blur(12px);
+        }
+
+        .card-gold {
+            background: linear-gradient(135deg, rgba(201, 168, 76, 0.08), rgba(139, 26, 26, 0.05));
+            border: 1px solid rgba(201, 168, 76, 0.25);
+        }
+
+        /* ─── Gold border shimmer ─── */
+        .shimmer-border {
+            position: relative;
+        }
+        .shimmer-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(201,168,76,0.5), transparent 40%, rgba(139,26,26,0.4), transparent 80%, rgba(201,168,76,0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* ─── Buttons ─── */
+        .btn-stage {
+            background: linear-gradient(135deg, #8b5e1a 0%, #c9a84c 50%, #8b1a1a 100%);
+            background-size: 200% 200%;
+            animation: goldShift 4s ease infinite;
+            transition: all 0.3s ease;
+        }
+        .btn-stage:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(201, 168, 76, 0.3);
+        }
+        .btn-stage:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        @keyframes goldShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* ─── Tabs ─── */
+        .tab-btn {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active {
+            color: var(--gold);
+            border-bottom-color: var(--gold);
+        }
+
+        /* ─── Coaching line cards ─── */
+        .line-card {
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .line-card:hover { border-left-color: var(--gold); transform: translateX(4px); }
+        .line-card.high { background: rgba(201, 168, 76, 0.05); }
+        .line-card.low { background: rgba(100, 120, 180, 0.05); }
+
+        /* ─── Energy badge ─── */
+        .badge-high { background: rgba(201,168,76,0.15); color: #e8c96d; }
+        .badge-low { background: rgba(100,120,180,0.15); color: #8bafd4; }
+        .badge-steady { background: rgba(100,180,120,0.15); color: #7dcfa0; }
+
+        /* ─── Listening dot ─── */
+        .pulse-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--gold);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.8); }
+        }
+
+        /* ─── Scrollbar ─── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(201, 168, 76, 0.4); }
+
+        /* ─── Metric cards ─── */
+        .metric-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .metric-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 2px;
+        }
+        .metric-gold::after { background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+        .metric-crimson::after { background: linear-gradient(90deg, #8b1a1a, #c44); }
+        .metric-teal::after { background: linear-gradient(90deg, #1a6b5a, #2dd4bf); }
+        .metric-purple::after { background: linear-gradient(90deg, #4a1d8b, #9c7bea); }
+
+        /* ─── Stage textarea ─── */
+        textarea {
+            caret-color: var(--gold);
+        }
+        textarea::selection { background: rgba(201, 168, 76, 0.2); }
+
+        /* ─── Rewrite card ─── */
+        .rewrite-card {
+            border-left: 2px solid var(--crimson);
+            background: rgba(139, 26, 26, 0.06);
+            transition: all 0.3s ease;
+        }
+        .rewrite-card:hover { border-left-color: var(--gold); }
+
+        /* ─── Toast ─── */
+        #toast {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        #toast.show { transform: translateY(0); opacity: 1; }
+
+        /* ─── Fade in ─── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.5s ease forwards; }
+
+        /* ─── Welcome icon float ─── */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .float { animation: float 3.5s ease-in-out infinite; }
+
+        /* ─── Score ring ─── */
+        .score-ring {
+            background: conic-gradient(var(--gold) 0%, var(--gold-light) var(--pct, 85%), rgba(201,168,76,0.1) var(--pct, 85%));
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── NAV ─── -->
+    <nav class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center relative z-20">
+        <div>
+            <h1 class="text-2xl font-extrabold serif italic tracking-tight leading-none">
+                <span class="text-[var(--gold)]">Poetic</span><span class="text-[var(--text-primary)]">Pulse</span>
+            </h1>
+            <p class="text-[9px] uppercase tracking-[0.35em] text-[var(--text-muted)] font-semibold mt-0.5">Ustaad Edition · v4</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <!-- Practice Timer -->
+            <div id="timerWrap" class="hidden items-center gap-2 px-4 py-2 card rounded-full mono text-sm">
+                <span id="timerDisplay" class="font-bold text-[var(--gold)]" style="letter-spacing: 0.05em">00:00.0</span>
+                <button id="timerToggle" class="text-[var(--text-muted)] hover:text-[var(--gold)] transition text-xs"><i class="fas fa-play"></i></button>
+                <button id="timerReset" class="text-[var(--text-muted)] hover:text-[var(--gold)] transition text-xs"><i class="fas fa-undo"></i></button>
+            </div>
+            <!-- AI Status -->
+            <div id="statusIndicator" class="hidden items-center gap-2 px-3 py-1.5 card rounded-full">
+                <div class="pulse-dot"></div>
+                <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Analyzing</span>
+            </div>
+            <!-- Language Select -->
+            <select id="langSelect" class="text-[10px] font-bold uppercase tracking-widest bg-[rgba(15,12,8,0.9)] border border-[rgba(201,168,76,0.2)] text-[var(--text-muted)] rounded-full px-3 py-2 outline-none cursor-pointer hover:border-[var(--gold)] transition">
+                <option value="auto">Auto-detect</option>
+                <option value="english">English</option>
+                <option value="hindi">Hindi</option>
+                <option value="hinglish">Hinglish</option>
+            </select>
+            <button id="toggleStage" class="text-[10px] font-bold uppercase tracking-widest card px-4 py-2 rounded-full hover:border-[var(--gold)] hover:text-[var(--gold)] transition">
+                <i class="fas fa-theater-masks mr-1.5"></i>Stage Mode
+            </button>
+        </div>
+    </nav>
+
+    <!-- ─── MAIN ─── -->
+    <main class="max-w-7xl mx-auto px-6 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+
+        <!-- LEFT PANEL: Input -->
+        <div id="leftPanel" class="lg:col-span-4 transition-all duration-500">
+            <div class="card shimmer-border rounded-2xl p-6 flex flex-col min-h-[620px]">
+                <div class="flex justify-between items-start mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-[var(--text-primary)]">Stage Script</h2>
+                        <p class="text-[9px] uppercase tracking-[0.3em] text-[var(--text-muted)]">Paste · Type · Perform</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="wordCount" class="text-2xl font-black mono text-[rgba(201,168,76,0.3)] leading-none block">00</span>
+                        <span class="text-[9px] text-[var(--text-muted)] uppercase font-bold">words</span>
+                    </div>
+                </div>
+
+                <textarea
+                    id="poemInput"
+                    placeholder="Paste your poem here…&#10;The coach will choreograph every line for the stage."
+                    class="devanagari flex-grow w-full bg-transparent text-base text-[var(--text-primary)] placeholder-[rgba(107,95,74,0.4)] resize-none outline-none leading-[1.9] text-[0.95rem]"
+                ></textarea>
+
+                <div class="mt-6 flex gap-2">
+                    <button id="analyzeBtn" class="btn-stage flex-grow text-[var(--ink)] text-[11px] font-black py-4 rounded-xl uppercase tracking-[0.15em] flex items-center justify-center gap-2">
+                        Choreograph Performance <i class="fas fa-wand-magic-sparkles"></i>
+                    </button>
+                    <button id="clearBtn" class="px-4 card rounded-xl text-[var(--text-muted)] hover:text-[var(--crimson)] transition border border-[rgba(201,168,76,0.1)]">
+                        <i class="fas fa-eraser"></i>
+                    </button>
+                </div>
+
+                <!-- Saves -->
+                <div class="mt-6 pt-5 border-t border-[rgba(201,168,76,0.08)]">
+                    <h3 class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-[0.3em] mb-3">Green Room · Saved Scripts</h3>
+                    <div id="savesList" class="space-y-2 max-h-36 overflow-y-auto"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Dashboard -->
+        <div class="lg:col-span-8">
+            <!-- Welcome -->
+            <div id="welcomeScreen" class="flex flex-col items-center justify-center py-24 text-center space-y-6 fade-up">
+                <div class="float text-6xl">🎭</div>
+                <h2 class="serif italic text-4xl font-bold text-[var(--text-primary)]">Command the Room.</h2>
+                <p class="text-[var(--text-muted)] max-w-xs leading-relaxed text-sm">We don't just analyze text — we choreograph soul. Paste your poem to unlock hand movements, timing cues, audience reactions, and rewrite suggestions.</p>
+                <div class="flex gap-6 text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-bold">
+                    <span><i class="fas fa-hand-fist text-[var(--gold)] mr-1.5"></i>Body Language</span>
+                    <span><i class="fas fa-stopwatch text-[var(--crimson)] mr-1.5"></i>Pause Cues</span>
+                    <span><i class="fas fa-users text-teal-500 mr-1.5"></i>Live Reactions</span>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="dashboard" class="hidden space-y-5 fade-up">
+
+                <!-- Metrics Row -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="metric-card metric-gold card rounded-xl p-4">
+                        <p class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">Duration</p>
+                        <p id="estTime" class="text-xl font-black mono text-[var(--gold)]">--</p>
+                    </div>
+                    <div class="metric-card metric-crimson card rounded-xl p-4">
+                        <p class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">Rasa</p>
+                        <p id="dominantRasa" class="text-xl font-black text-[#e06b6b]">--</p>
+                    </div>
+                    <div class="metric-card metric-purple card rounded-xl p-4">
+                        <p class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">Impact Score</p>
+                        <p id="slamScore" class="text-xl font-black text-purple-400">--</p>
+                    </div>
+                    <div class="metric-card metric-teal card rounded-xl p-4">
+                        <p class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">Room Vibe</p>
+                        <p id="audienceVibeText" class="text-xl font-black text-teal-400">--</p>
+                    </div>
+                </div>
+
+                <!-- Tabs Panel -->
+                <div class="card-gold shimmer-border rounded-2xl overflow-hidden">
+                    <div class="flex border-b border-[rgba(201,168,76,0.1)] bg-[rgba(0,0,0,0.4)] overflow-x-auto">
+                        <button onclick="switchTab('coaching')" class="tab-btn active whitespace-nowrap px-6 py-4 text-[10px] font-black uppercase tracking-[0.2em]">Choreography</button>
+                        <button onclick="switchTab('audience')" class="tab-btn whitespace-nowrap px-6 py-4 text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">Audience Log</button>
+                        <button onclick="switchTab('linguistics')" class="tab-btn whitespace-nowrap px-6 py-4 text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">Poetic Depth</button>
+                    </div>
+
+                    <!-- Choreography Tab -->
+                    <div id="coachingTab" class="p-5 space-y-3 max-h-[460px] overflow-y-auto">
+                        <div class="flex gap-4 text-[9px] text-[var(--text-muted)] uppercase tracking-widest font-bold mb-2 opacity-60">
+                            <span><i class="fas fa-microphone mr-1 text-[var(--gold)]"></i>Vocal</span>
+                            <span><i class="fas fa-hand-fist mr-1 text-[var(--crimson)]"></i>Body</span>
+                            <span><i class="fas fa-stopwatch mr-1 text-purple-400"></i>Pause</span>
+                        </div>
+                        <div id="coachingList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Audience Tab -->
+                    <div id="audienceTab" class="hidden p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-[9px] font-black uppercase tracking-[0.3em] text-teal-400 mb-4">Live Crowd Reactions</h4>
+                                <div id="audienceLog" class="space-y-3"></div>
+                            </div>
+                            <div class="card p-5 rounded-xl self-start">
+                                <h4 class="text-[9px] font-black uppercase tracking-[0.3em] text-[var(--gold)] mb-3">Exit Strategy</h4>
+                                <p id="applauseStrategy" class="text-sm text-[var(--text-primary)] leading-relaxed italic opacity-80"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Linguistics Tab -->
+                    <div id="linguisticsTab" class="hidden p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="card p-5 rounded-xl">
+                            <h4 class="text-[9px] font-black uppercase tracking-[0.3em] text-[var(--gold)] mb-3">Tukbandi & Flow</h4>
+                            <p id="meterFeedback" class="text-sm text-[var(--text-primary)] leading-relaxed opacity-80"></p>
+                        </div>
+                        <div class="card p-5 rounded-xl">
+                            <h4 class="text-[9px] font-black uppercase tracking-[0.3em] text-[var(--crimson)] mb-3">Shabd-Chayan</h4>
+                            <p id="vocabFeedback" class="text-sm text-[var(--text-primary)] leading-relaxed opacity-80"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rewrites -->
+                <div class="card-gold shimmer-border rounded-2xl p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-[9px] font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">Suggested Enhancements</h3>
+                        <button id="saveAnalysisBtn" class="text-[9px] font-black uppercase tracking-widest text-[var(--gold)] hover:text-[var(--gold-light)] transition">
+                            <i class="fas fa-bookmark mr-1"></i>Archive Script
+                        </button>
+                    </div>
+                    <div id="rewriteList" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ─── TOAST ─── -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full card-gold text-sm font-bold flex items-center gap-2"></div>
+
+    <!-- ─── ERROR MODAL ─── -->
+    <div id="errorModal" class="fixed inset-0 bg-black/85 flex items-center justify-center z-[100] hidden px-4 backdrop-blur-sm">
+        <div class="card-gold shimmer-border rounded-2xl p-8 max-w-sm w-full text-center">
+            <div class="text-4xl mb-4">⚠️</div>
+            <h3 class="text-lg font-bold serif italic text-[var(--text-primary)] mb-2">Stage Interruption</h3>
+            <p id="errorMessage" class="text-sm text-[var(--text-muted)] mb-6 leading-relaxed"></p>
+            <button onclick="closeError()" class="btn-stage px-8 py-3 rounded-xl text-[var(--ink)] text-xs font-black uppercase tracking-widest">
+                Back to Stage
+            </button>
+        </div>
+    </div>
+
+<script>
+    // ─── CONFIG: Point this at your backend ───────────────────────
+    const BACKEND_URL = 'http://localhost:4000';
+    // In production: const BACKEND_URL = 'https://api.yoursite.com';
+    // ──────────────────────────────────────────────────────────────
+
+    const poemInput    = document.getElementById('poemInput');
+    const analyzeBtn   = document.getElementById('analyzeBtn');
+    const clearBtn     = document.getElementById('clearBtn');
+    const dashboard    = document.getElementById('dashboard');
+    const welcomeScreen= document.getElementById('welcomeScreen');
+    const statusIndicator = document.getElementById('statusIndicator');
+
+    // ─── Word count ───
+    poemInput.addEventListener('input', () => {
+        const words = poemInput.value.trim().split(/\s+/).filter(w => w.length).length;
+        document.getElementById('wordCount').textContent = words.toString().padStart(2, '0');
+    });
+
+    // ─── Clear ───
+    clearBtn.addEventListener('click', () => {
+        poemInput.value = '';
+        document.getElementById('wordCount').textContent = '00';
+        dashboard.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+    });
+
+    // ─── Stage Mode toggle ───
+    const toggleStage = document.getElementById('toggleStage');
+    const leftPanel = document.getElementById('leftPanel');
+    let stageActive = false;
+    toggleStage.addEventListener('click', () => {
+        stageActive = !stageActive;
+        document.body.classList.toggle('stage-mode', stageActive);
+        leftPanel.style.opacity = stageActive ? '0.08' : '1';
+        leftPanel.style.pointerEvents = stageActive ? 'none' : 'auto';
+        document.getElementById('timerWrap').style.display = stageActive ? 'flex' : 'none';
+        toggleStage.innerHTML = stageActive
+            ? '<i class="fas fa-pen mr-1.5"></i>Writing Mode'
+            : '<i class="fas fa-theater-masks mr-1.5"></i>Stage Mode';
+    });
+
+    // ─── Tabs ───
+    window.switchTab = (name) => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.classList.add('text-[var(--text-muted)]');
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            if (b.textContent.toLowerCase().includes(name === 'coaching' ? 'choreog' : name === 'audience' ? 'audience' : 'poetic')) {
+                b.classList.add('active');
+                b.classList.remove('text-[var(--text-muted)]');
+            }
+        });
+        ['coachingTab', 'audienceTab', 'linguisticsTab'].forEach(t => document.getElementById(t).classList.add('hidden'));
+        document.getElementById(`${name}Tab`).classList.remove('hidden');
+    };
+
+    // ─── Analyze ───
+    analyzeBtn.addEventListener('click', async () => {
+        const poem = poemInput.value.trim();
+        if (!poem) { showToast('✍️ Please write or paste a poem first.', 'warn'); return; }
+
+        statusIndicator.classList.remove('hidden');
+        statusIndicator.style.display = 'flex';
+        welcomeScreen.classList.add('hidden');
+        dashboard.classList.add('hidden');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `Syncing with Soul… <i class="fas fa-spinner fa-spin"></i>`;
+
+        try {
+            const language = document.getElementById('langSelect').value;
+            const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ poem, language }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || `Server error ${res.status}`);
+            }
+
+            renderAnalysis(data);
+            dashboard.classList.remove('hidden');
+            showToast('🎭 Performance choreographed!', 'success');
+        } catch (err) {
+            showError(err.message || 'Could not reach the backend. Is it running?');
+        } finally {
+            statusIndicator.style.display = 'none';
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = `Choreograph Performance <i class="fas fa-wand-magic-sparkles"></i>`;
+        }
+    });
+
+    // ─── Render ───
+    function renderAnalysis(data) {
+        document.getElementById('estTime').textContent = data.timing || '--';
+        document.getElementById('dominantRasa').textContent = data.rasa || '--';
+        document.getElementById('slamScore').textContent = data.overallScore ? `${data.overallScore}/10` : '--';
+        document.getElementById('audienceVibeText').textContent = data.audience_vibe || '--';
+
+        const energyClass = (e) => e === 'High' ? 'high' : e === 'Low' ? 'low' : '';
+        const badgeClass  = (e) => e === 'High' ? 'badge-high' : e === 'Low' ? 'badge-low' : 'badge-steady';
+
+        document.getElementById('coachingList').innerHTML = (data.coaching || []).map(c => `
+            <div class="line-card ${energyClass(c.energy)} rounded-xl p-4 bg-[rgba(0,0,0,0.3)]">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md ${badgeClass(c.energy)}">⚡ ${c.energy}</span>
+                    ${c.pause ? `<span class="text-[9px] font-bold text-purple-400"><i class="fas fa-stopwatch mr-1"></i>PAUSE ${c.pause}</span>` : ''}
+                </div>
+                <p class="devanagari text-[var(--text-primary)] font-semibold mb-3 leading-relaxed">"${c.line}"</p>
+                <div class="grid grid-cols-2 gap-3 text-[10px]">
+                    <div class="text-[var(--text-muted)]">
+                        <i class="fas fa-microphone-lines text-[var(--gold)] mr-1.5"></i><b class="text-[var(--text-primary)]">Vocal:</b> ${c.direction}
+                    </div>
+                    <div class="text-[var(--text-muted)]">
+                        <i class="fas fa-hand-fist text-[var(--crimson)] mr-1.5"></i><b class="text-[var(--text-primary)]">Body:</b> ${c.body_language}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        const reactionIcon = (r) => r.includes('Snaps') ? 'fa-hands-clapping' : r.includes('Silence') ? 'fa-volume-xmark' : r.includes('Cheers') ? 'fa-star' : 'fa-users';
+        document.getElementById('audienceLog').innerHTML = (data.audience_reactions || []).map(r => `
+            <div class="flex gap-3 items-start p-3 bg-[rgba(45,180,130,0.05)] border border-[rgba(45,180,130,0.15)] rounded-xl">
+                <div class="w-9 h-9 rounded-full bg-[rgba(45,180,130,0.15)] flex items-center justify-center text-teal-400 shrink-0">
+                    <i class="fas ${reactionIcon(r.reaction)} text-xs"></i>
+                </div>
+                <div>
+                    <p class="text-[9px] text-[var(--text-muted)] font-bold mb-0.5">AFTER: "…${r.line_trigger}…"</p>
+                    <p class="text-sm font-bold text-[var(--text-primary)]">${r.reaction}</p>
+                    <p class="text-[10px] text-[var(--text-muted)] italic">${r.impact}</p>
+                </div>
+            </div>
+        `).join('');
+
+        document.getElementById('applauseStrategy').textContent = data.exit_strategy || '';
+        document.getElementById('meterFeedback').textContent   = data.meter || '';
+        document.getElementById('vocabFeedback').textContent   = data.vocab || '';
+
+        document.getElementById('rewriteList').innerHTML = (data.rewrites || []).map(r => `
+            <div class="rewrite-card rounded-xl p-4">
+                <p class="text-[10px] text-[var(--text-muted)] line-through mb-1">"${r.original}"</p>
+                <p class="text-sm font-bold text-[var(--text-primary)] mb-2">"${r.suggested}"</p>
+                <p class="text-[9px] font-black uppercase tracking-widest text-[var(--gold)]">${r.reason}</p>
+            </div>
+        `).join('');
+
+        window._analysisData = data;
+        window._poemText = poemInput.value;
+    }
+
+    // ─── Save / Load ───
+    document.getElementById('saveAnalysisBtn').addEventListener('click', () => {
+        if (!window._analysisData) return;
+        const saves = JSON.parse(localStorage.getItem('ppSaves') || '[]');
+        saves.unshift({ id: Date.now(), title: window._poemText.substring(0, 22) + '…', text: window._poemText, data: window._analysisData });
+        localStorage.setItem('ppSaves', JSON.stringify(saves.slice(0, 10)));
+        renderSaves();
+        showToast('📁 Script archived!', 'success');
+    });
+
+    function renderSaves() {
+        const saves = JSON.parse(localStorage.getItem('ppSaves') || '[]');
+        const list = document.getElementById('savesList');
+        if (!saves.length) {
+            list.innerHTML = '<p class="text-[9px] text-[var(--text-muted)] italic">No archives yet.</p>';
+            return;
+        }
+        list.innerHTML = saves.map((s, i) => `
+            <button onclick="loadSave(${i})" class="w-full text-left px-3 py-2 card rounded-lg text-[10px] text-[var(--text-muted)] hover:text-[var(--gold)] hover:border-[rgba(201,168,76,0.3)] transition flex justify-between items-center">
+                <span class="truncate">${s.title}</span>
+                <i class="fas fa-arrow-right text-[8px] shrink-0 ml-2"></i>
+            </button>
+        `).join('');
+    }
+
+    window.loadSave = (i) => {
+        const saves = JSON.parse(localStorage.getItem('ppSaves') || '[]');
+        const s = saves[i];
+        poemInput.value = s.text;
+        renderAnalysis(s.data);
+        dashboard.classList.remove('hidden');
+        welcomeScreen.classList.add('hidden');
+    };
+
+    renderSaves();
+
+    // ─── Timer ───
+    let timerInterval, timerRunning = false, timerElapsed = 0, timerStart;
+    document.getElementById('timerToggle').addEventListener('click', () => {
+        if (!timerRunning) {
+            timerRunning = true;
+            timerStart = Date.now() - timerElapsed;
+            timerInterval = setInterval(() => {
+                timerElapsed = Date.now() - timerStart;
+                const ms = Math.floor((timerElapsed % 1000) / 100);
+                const s = Math.floor(timerElapsed / 1000) % 60;
+                const m = Math.floor(timerElapsed / 60000);
+                document.getElementById('timerDisplay').textContent =
+                    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${ms}`;
+            }, 100);
+            document.getElementById('timerToggle').innerHTML = '<i class="fas fa-pause"></i>';
+        } else {
+            timerRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('timerToggle').innerHTML = '<i class="fas fa-play"></i>';
+        }
+    });
+    document.getElementById('timerReset').addEventListener('click', () => {
+        timerRunning = false; clearInterval(timerInterval); timerElapsed = 0;
+        document.getElementById('timerDisplay').textContent = '00:00.0';
+        document.getElementById('timerToggle').innerHTML = '<i class="fas fa-play"></i>';
+    });
+
+    // ─── Toast ───
+    let toastTimeout;
+    function showToast(msg, type = 'info') {
+        const toast = document.getElementById('toast');
+        const colors = { success: '#c9a84c', warn: '#e8a84c', error: '#c94c4c', info: '#8bafd4' };
+        toast.style.color = colors[type] || colors.info;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    // ─── Error modal ───
+    function showError(msg) {
+        document.getElementById('errorMessage').textContent = msg;
+        document.getElementById('errorModal').classList.remove('hidden');
+    }
+    window.closeError = () => document.getElementById('errorModal').classList.add('hidden');
+</script>
+</body>
+</html>
